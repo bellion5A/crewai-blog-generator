@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: crewai-blog-backend
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: BLOG_LLM_MODEL
+        value: gemini/gemini-2.0-flash
+      - key: ALLOWED_ORIGINS
+        value: '*'
