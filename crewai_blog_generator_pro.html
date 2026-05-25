@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrewAI 블로그 자동 생성기 Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#0f172a',
+            soft: '#f8fafc',
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8'
+            }
+          },
+          boxShadow: {
+            soft: '0 18px 45px rgba(15, 23, 42, 0.08)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .glass { backdrop-filter: blur(18px); background: rgba(255,255,255,0.82); }
+    .spinner { width: 18px; height: 18px; border-radius: 9999px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .agent-line::before { content: ""; position: absolute; top: 2.5rem; bottom: -1.4rem; left: 1.25rem; width: 2px; background: #e2e8f0; }
+    .agent-row:last-child .agent-line::before { display: none; }
+    .prose-output h1 { font-size: 2rem; line-height: 1.2; font-weight: 850; letter-spacing: -0.035em; color: #0f172a; margin: 0 0 1.2rem; }
+    .prose-output h2 { font-size: 1.35rem; font-weight: 800; color: #1e293b; margin-top: 2rem; margin-bottom: .85rem; padding-bottom: .45rem; border-bottom: 1px solid #e2e8f0; }
+    .prose-output h3 { font-size: 1.05rem; font-weight: 800; color: #334155; margin-top: 1.45rem; margin-bottom: .55rem; }
+    .prose-output p { color: #475569; line-height: 1.85; margin: 0 0 1rem; }
+    .prose-output ul, .prose-output ol { color: #475569; margin: .7rem 0 1.2rem; padding-left: 1.4rem; }
+    .prose-output ul { list-style: disc; }
+    .prose-output ol { list-style: decimal; }
+    .prose-output li { margin-bottom: .45rem; line-height: 1.75; }
+    .prose-output strong { color: #0f172a; font-weight: 800; }
+    .prose-output blockquote { border-left: 4px solid #3b82f6; background: #eff6ff; border-radius: .7rem; padding: 1rem 1.15rem; color: #334155; margin: 1.2rem 0; }
+    .prose-output table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem; font-size: .95rem; overflow: hidden; border-radius: .9rem; }
+    .prose-output th { background: #0f172a; color: #fff; text-align: left; padding: .75rem; }
+    .prose-output td { border-bottom: 1px solid #e2e8f0; padding: .75rem; color: #475569; }
+    .prose-output code { background: #f1f5f9; color: #1e293b; padding: .1rem .35rem; border-radius: .35rem; }
+    .tab-active { background: #0f172a; color: #fff; }
+    .tab-inactive { background: #f1f5f9; color: #475569; }
+    textarea.codebox { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <div class="fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-blue-200 blur-3xl opacity-60"></div>
+    <div class="absolute top-36 right-0 h-96 w-96 rounded-full bg-indigo-200 blur-3xl opacity-50"></div>
+    <div class="absolute bottom-0 left-1/2 h-72 w-72 rounded-full bg-cyan-100 blur-3xl opacity-70"></div>
+  </div>
+
+  <header class="sticky top-0 z-30 border-b border-white/60 glass">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-3">
+        <div class="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-white shadow-soft">
+          <i class="fa-solid fa-users-gear"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-tight text-ink sm:text-xl">CrewAI 블로그 자동 생성기 Pro</h1>
+          <p class="text-xs text-slate-500 sm:text-sm">Research → SEO → Writer → Fact Check → Editor → Publisher</p>
+        </div>
+      </div>
+      <div class="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-500 shadow-sm sm:flex">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        정적 데모 + 백엔드 연동 가능
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[420px_1fr] lg:px-8">
+    <aside class="space-y-5">
+      <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
+        <div class="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-black text-ink"><i class="fa-solid fa-sliders mr-2 text-brand-600"></i>콘텐츠 입력</h2>
+            <p class="mt-1 text-sm leading-6 text-slate-500">브라우저에는 API 키를 넣지 않습니다. 실제 CrewAI 호출은 서버 엔드포인트로 연결하세요.</p>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="topic" class="mb-1.5 block text-sm font-bold text-slate-700">블로그 주제 <span class="text-rose-500">*</span></label>
+            <input id="topic" type="text" value="마이클 잭슨 영화 리뷰" placeholder="예: 마이클 잭슨 영화 리뷰, 치매 가족 돌봄법" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100" />
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div>
+              <label for="keyword" class="mb-1.5 block text-sm font-bold text-slate-700">핵심 키워드</label>
+              <input id="keyword" type="text" value="영화 리뷰" placeholder="예: 영화 리뷰" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100" />
+            </div>
+            <div>
+              <label for="audience" class="mb-1.5 block text-sm font-bold text-slate-700">독자 대상</label>
+              <input id="audience" type="text" value="영화를 보기 전 정보를 찾는 독자" placeholder="예: 요양보호사 수강생" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div>
+              <label for="tone" class="mb-1.5 block text-sm font-bold text-slate-700">문체</label>
+              <select id="tone" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100">
+                <option value="전문적이지만 쉽게 읽히는 톤">전문적 + 쉽게</option>
+                <option value="감성적이고 몰입감 있는 톤">감성적</option>
+                <option value="정보 전달 중심의 담백한 톤">정보 전달형</option>
+                <option value="교육 자료처럼 명확한 톤">교육 자료형</option>
+              </select>
+            </div>
+            <div>
+              <label for="goal" class="mb-1.5 block text-sm font-bold text-slate-700">글의 목표</label>
+              <select id="goal" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100">
+                <option value="검색 유입과 체류시간 증가">검색 유입</option>
+                <option value="독자의 이해와 신뢰 확보">신뢰 확보</option>
+                <option value="수업자료·교육자료로 재사용">교육자료 활용</option>
+                <option value="후기·감상 중심의 공감 형성">공감 형성</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="mustInclude" class="mb-1.5 block text-sm font-bold text-slate-700">반드시 포함할 내용</label>
+            <input id="mustInclude" type="text" placeholder="예: 스포일러 없음, 배우 연기, 음악, 결말 해석 제외" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100" />
+          </div>
+
+          <div>
+            <label for="referenceData" class="mb-1.5 block text-sm font-bold text-slate-700">참조 자료 / 메모</label>
+            <textarea id="referenceData" rows="5" placeholder="뉴스 요약, 공식 정보, 기존 블로그 문장, 링크 메모 등을 붙여 넣으세요. 실제 발행 전에는 출처 확인이 필요합니다." class="w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100"></textarea>
+          </div>
+
+          <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+            <div class="font-black"><i class="fa-solid fa-triangle-exclamation mr-2"></i>중요</div>
+            <p class="mt-1">API 키는 프론트엔드 HTML에 저장하지 마세요. 아래 백엔드 URL을 비우면 안전한 시뮬레이션 모드로 실행됩니다.</p>
+          </div>
+
+          <details class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <summary class="cursor-pointer text-sm font-black text-slate-700">실제 CrewAI 백엔드 연결 옵션</summary>
+            <div class="mt-4 space-y-3">
+              <label for="endpoint" class="block text-sm font-bold text-slate-700">백엔드 엔드포인트 URL</label>
+              <input id="endpoint" type="url" placeholder="예: https://your-server.com/api/blog/generate" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100" />
+              <p class="text-xs leading-5 text-slate-500">서버는 JSON <code>{ markdown, audit, metrics }</code> 형식으로 응답하면 됩니다. 오류가 나면 자동으로 데모 생성으로 전환됩니다.</p>
+            </div>
+          </details>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex cursor-pointer items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold text-slate-700">
+              <input id="includeFaq" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" /> FAQ 포함
+            </label>
+            <label class="flex cursor-pointer items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold text-slate-700">
+              <input id="includeChecklist" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" /> 검수표 포함
+            </label>
+          </div>
+
+          <button id="generateBtn" type="button" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-black text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            에이전트 파이프라인 실행
+          </button>
+        </div>
+      </section>
+
+      <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-base font-black text-ink"><i class="fa-solid fa-diagram-project mr-2 text-brand-600"></i>진행 상태</h2>
+          <span id="modeBadge" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-500">대기</span>
+        </div>
+        <div id="agentList" class="space-y-3"></div>
+        <div class="mt-5 rounded-2xl bg-slate-50 p-4">
+          <div class="mb-2 flex items-center justify-between text-xs font-black text-slate-500">
+            <span>전체 진행률</span><span id="progressText">0%</span>
+          </div>
+          <div class="h-2 overflow-hidden rounded-full bg-slate-200">
+            <div id="progressBar" class="h-full w-0 rounded-full bg-brand-600 transition-all duration-500"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="space-y-5">
+      <section class="rounded-3xl border border-slate-200 bg-white shadow-soft">
+        <div class="flex flex-col gap-4 border-b border-slate-200 p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-base font-black text-ink"><i class="fa-solid fa-file-lines mr-2 text-brand-600"></i>생성 결과</h2>
+            <p id="resultMeta" class="mt-1 text-sm text-slate-500">주제를 입력하고 실행하면 미리보기, 마크다운, HTML을 한 번에 확인할 수 있습니다.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-tab="preview" class="tab-btn rounded-full px-3 py-2 text-xs font-black tab-active">미리보기</button>
+            <button data-tab="markdown" class="tab-btn rounded-full px-3 py-2 text-xs font-black tab-inactive">Markdown</button>
+            <button data-tab="html" class="tab-btn rounded-full px-3 py-2 text-xs font-black tab-inactive">HTML</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
+          <button id="copyMarkdownBtn" type="button" class="action-btn" disabled><i class="fa-regular fa-copy mr-1"></i>Markdown 복사</button>
+          <button id="copyHtmlBtn" type="button" class="action-btn" disabled><i class="fa-solid fa-code mr-1"></i>HTML 복사</button>
+          <button id="downloadMarkdownBtn" type="button" class="action-btn" disabled><i class="fa-solid fa-download mr-1"></i>.md 다운로드</button>
+          <button id="downloadHtmlBtn" type="button" class="action-btn" disabled><i class="fa-solid fa-file-code mr-1"></i>.html 다운로드</button>
+          <button id="resetBtn" type="button" class="action-btn"><i class="fa-solid fa-rotate-left mr-1"></i>초기화</button>
+        </div>
+
+        <div class="min-h-[680px] p-5 lg:p-8">
+          <div id="emptyState" class="flex min-h-[620px] flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-slate-50 text-center text-slate-400">
+            <i class="fa-regular fa-newspaper mb-4 text-6xl opacity-60"></i>
+            <p class="text-lg font-black text-slate-500">아직 생성된 글이 없습니다</p>
+            <p class="mt-2 max-w-md text-sm leading-6">왼쪽에서 주제와 키워드를 입력한 뒤 파이프라인을 실행하세요. 결과는 SEO 구조, 본문, FAQ, 검수표까지 포함합니다.</p>
+          </div>
+
+          <article id="previewPanel" class="prose-output hidden max-w-none"></article>
+          <textarea id="markdownPanel" class="codebox hidden min-h-[620px] w-full resize-y rounded-3xl border border-slate-200 bg-slate-950 p-5 text-sm leading-6 text-slate-100 outline-none" readonly></textarea>
+          <textarea id="htmlPanel" class="codebox hidden min-h-[620px] w-full resize-y rounded-3xl border border-slate-200 bg-slate-950 p-5 text-sm leading-6 text-slate-100 outline-none" readonly></textarea>
+        </div>
+      </section>
+
+      <section id="auditCard" class="hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-base font-black text-ink"><i class="fa-solid fa-shield-halved mr-2 text-brand-600"></i>품질 검수 리포트</h2>
+          <span id="qualityScore" class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">0점</span>
+        </div>
+        <div id="auditList" class="grid gap-3 sm:grid-cols-2"></div>
+      </section>
+    </section>
+  </main>
+
+  <template id="agentTemplate">
+    <div class="agent-row relative flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+      <div class="agent-line relative flex items-center gap-3">
+        <div class="agent-icon grid h-10 w-10 place-items-center rounded-2xl border-2 border-slate-300 bg-white text-slate-400 transition"></div>
+        <div>
+          <div class="agent-name text-sm font-black text-slate-700"></div>
+          <div class="agent-desc text-xs leading-5 text-slate-500"></div>
+        </div>
+      </div>
+      <span class="agent-status shrink-0 rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-black text-slate-500">대기</span>
+    </div>
+  </template>
+
+  <script>
+    const agents = [
+      { id: 'research', name: 'Research Agent', desc: '입력 자료 정리·핵심 주장 추출', icon: 'fa-magnifying-glass' },
+      { id: 'seo', name: 'SEO Strategist', desc: '검색 의도·제목·메타 설명 설계', icon: 'fa-chart-line' },
+      { id: 'writer', name: 'Blog Writer', desc: '본문 초안 작성·흐름 구성', icon: 'fa-keyboard' },
+      { id: 'fact', name: 'Fact Checker', desc: '과장 표현·출처 부족 문장 점검', icon: 'fa-circle-check' },
+      { id: 'editor', name: 'Editor in Chief', desc: '문장 다듬기·가독성 개선', icon: 'fa-pen-fancy' },
+      { id: 'publisher', name: 'Publisher', desc: 'HTML 변환·발행 패키지 준비', icon: 'fa-paper-plane' }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const agentList = $('agentList');
+    let currentTab = 'preview';
+    let lastMarkdown = '';
+    let lastHtml = '';
+    let lastAudit = [];
+
+    function init() {
+      renderAgents();
+      bindEvents();
+      injectActionStyles();
+      showTab('preview');
+    }
+
+    function injectActionStyles() {
+      document.querySelectorAll('.action-btn').forEach((btn) => {
+        btn.className = 'action-btn rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-black text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40';
+      });
+    }
+
+    function bindEvents() {
+      $('generateBtn').addEventListener('click', runPipeline);
+      $('resetBtn').addEventListener('click', resetAll);
+      $('copyMarkdownBtn').addEventListener('click', () => copyText(lastMarkdown, 'Markdown을 복사했습니다.'));
+      $('copyHtmlBtn').addEventListener('click', () => copyText(lastHtml, 'HTML을 복사했습니다.'));
+      $('downloadMarkdownBtn').addEventListener('click', () => downloadFile(`${makeSlug(readPayload().topic)}.md`, lastMarkdown, 'text/markdown;charset=utf-8'));
+      $('downloadHtmlBtn').addEventListener('click', () => downloadFile(`${makeSlug(readPayload().topic)}.html`, buildStandaloneHtml(lastHtml, readPayload().topic), 'text/html;charset=utf-8'));
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+      $('topic').addEventListener('keydown', (e) => { if (e.key === 'Enter') runPipeline(); });
+    }
+
+    function renderAgents() {
+      agentList.innerHTML = '';
+      const template = $('agentTemplate');
+      agents.forEach((agent) => {
+        const node = template.content.cloneNode(true);
+        const row = node.querySelector('.agent-row');
+        row.id = `agent-${agent.id}`;
+        node.querySelector('.agent-icon').innerHTML = `<i class="fa-solid ${agent.icon}"></i>`;
+        node.querySelector('.agent-name').textContent = agent.name;
+        node.querySelector('.agent-desc').textContent = agent.desc;
+        agentList.appendChild(node);
+      });
+    }
+
+    function readPayload() {
+      return {
+        topic: $('topic').value.trim(),
+        keyword: $('keyword').value.trim() || $('topic').value.trim(),
+        audience: $('audience').value.trim() || '일반 독자',
+        tone: $('tone').value,
+        goal: $('goal').value,
+        mustInclude: $('mustInclude').value.trim(),
+        referenceData: $('referenceData').value.trim(),
+        includeFaq: $('includeFaq').checked,
+        includeChecklist: $('includeChecklist').checked,
+        endpoint: $('endpoint').value.trim()
+      };
+    }
+
+    function validatePayload(payload) {
+      if (!payload.topic) return '블로그 주제를 입력해주세요.';
+      if (payload.topic.length < 2) return '주제는 2글자 이상 입력해주세요.';
+      if (payload.endpoint && !/^https?:\/\//i.test(payload.endpoint)) return '백엔드 엔드포인트는 http:// 또는 https://로 시작해야 합니다.';
+      return '';
+    }
+
+    async function runPipeline() {
+      const payload = readPayload();
+      const error = validatePayload(payload);
+      if (error) {
+        alert(error);
+        return;
+      }
+
+      setRunning(true, payload.endpoint ? '서버 연동' : '시뮬레이션');
+      clearResult();
+
+      try {
+        for (let i = 0; i < agents.length; i++) {
+          setAgentState(agents[i].id, 'active');
+          setProgress(Math.round((i / agents.length) * 100));
+          await sleep(payload.endpoint ? 220 : 520);
+
+          if (payload.endpoint && i === 0) {
+            // 실제 서버 호출은 한 번만 실행하고, UI상 나머지 에이전트는 순차 완료처럼 보여줍니다.
+            const serverResult = await callBackend(payload);
+            if (serverResult && serverResult.markdown) {
+              lastMarkdown = serverResult.markdown;
+              lastAudit = Array.isArray(serverResult.audit) ? serverResult.audit : buildAudit(payload, lastMarkdown);
+            }
+          }
+
+          setAgentState(agents[i].id, 'done');
+        }
+
+        if (!lastMarkdown) {
+          const result = generateSimulatedArticle(payload);
+          lastMarkdown = result.markdown;
+          lastAudit = result.audit;
+        }
+
+        renderResult(payload);
+        setProgress(100);
+      } catch (err) {
+        console.warn(err);
+        const result = generateSimulatedArticle(payload, true);
+        lastMarkdown = result.markdown;
+        lastAudit = result.audit;
+        renderResult(payload);
+        setProgress(100);
+        alert('백엔드 연결에 실패해 시뮬레이션 모드로 생성했습니다. 콘솔을 확인하세요.');
+      } finally {
+        setRunning(false);
+      }
+    }
+
+    async function callBackend(payload) {
+      const res = await fetch(payload.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: payload.topic,
+          keyword: payload.keyword,
+          audience: payload.audience,
+          tone: payload.tone,
+          goal: payload.goal,
+          must_include: payload.mustInclude,
+          reference_data: payload.referenceData,
+          options: { include_faq: payload.includeFaq, include_checklist: payload.includeChecklist }
+        })
+      });
+      if (!res.ok) throw new Error(`Backend error: ${res.status}`);
+      return res.json();
+    }
+
+    function renderResult(payload) {
+      const unsafeHtml = marked.parse(lastMarkdown, { breaks: true, gfm: true });
+      lastHtml = DOMPurify.sanitize(unsafeHtml, { USE_PROFILES: { html: true } });
+      $('previewPanel').innerHTML = lastHtml;
+      $('markdownPanel').value = lastMarkdown;
+      $('htmlPanel').value = lastHtml;
+      $('emptyState').classList.add('hidden');
+      showTab(currentTab);
+      toggleResultButtons(true);
+      renderAudit(lastAudit);
+      $('resultMeta').textContent = `${payload.topic} · 예상 읽기 ${estimateReadingTime(lastMarkdown)}분 · ${new Date().toLocaleDateString('ko-KR')} 생성`;
+    }
+
+    function generateSimulatedArticle(payload, fallback = false) {
+      const topic = cleanText(payload.topic);
+      const keyword = cleanText(payload.keyword || topic);
+      const audience = cleanText(payload.audience || '일반 독자');
+      const tone = cleanText(payload.tone);
+      const goal = cleanText(payload.goal);
+      const mustInclude = cleanText(payload.mustInclude);
+      const references = normalizeReference(payload.referenceData);
+      const today = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+      const metaTitle = `${topic}: ${keyword} 관점에서 정리한 완성형 블로그 글`;
+      const metaDesc = `${audience}를 위해 ${topic}의 핵심 정보, 관람/활용 포인트, 주의점, FAQ를 한 번에 정리했습니다.`;
+
+      let md = `# ${metaTitle}\n\n`;
+      if (fallback) {
+        md += `> 백엔드 호출에 실패하여 브라우저 시뮬레이션 모드로 생성한 초안입니다. 실제 발행 전 최신 정보와 출처를 반드시 확인하세요.\n\n`;
+      }
+      md += `> **SEO 메타 설명:** ${metaDesc}\n\n`;
+      md += `| 항목 | 내용 |\n|---|---|\n| 주제 | ${topic} |\n| 핵심 키워드 | ${keyword} |\n| 독자 대상 | ${audience} |\n| 글의 목표 | ${goal} |\n| 문체 | ${tone} |\n| 생성일 | ${today} |\n\n`;
+      md += `## 1. 한눈에 보는 핵심 요약\n\n`;
+      md += `${topic}을 다룰 때 가장 중요한 것은 단순한 정보 나열이 아니라, 독자가 “그래서 지금 내가 무엇을 알 수 있고 어떻게 판단하면 되는가”를 빠르게 이해하도록 만드는 것입니다. 이 글은 **${keyword}** 검색 의도를 기준으로 핵심 정보, 해석 포인트, 실전 활용 방향을 균형 있게 정리합니다.\n\n`;
+      md += `- **핵심 독자:** ${audience}\n`;
+      md += `- **검색 의도:** ${keyword}에 대한 빠른 이해, 비교, 판단\n`;
+      md += `- **글의 방향:** 과장된 홍보보다 신뢰감 있는 설명과 구체적 근거 중심\n`;
+      if (mustInclude) md += `- **반드시 반영할 내용:** ${mustInclude}\n`;
+      md += `\n## 2. 왜 이 주제가 중요한가\n\n`;
+      md += `${topic}은 독자의 관심을 끌 수 있는 소재이지만, 블로그 글로 발행할 때는 제목만 강하게 쓰는 것보다 본문 구조가 더 중요합니다. 초반에는 문제의식을 짧게 제시하고, 중반에는 독자가 궁금해할 질문을 순서대로 풀어내며, 후반에는 판단 기준과 다음 행동을 제시해야 체류시간과 신뢰도를 함께 높일 수 있습니다.\n\n`;
+      md += `특히 ${keyword} 키워드는 정보 탐색형 독자와 판단 직전 독자가 함께 유입될 가능성이 있으므로, 감상·정보·해석·주의점을 분리해 구성하는 편이 효과적입니다.\n\n`;
+      md += `## 3. 본문 구성 전략\n\n`;
+      md += `### 3-1. 도입부: 공감과 검색 의도 연결\n\n`;
+      md += `도입부는 “왜 이 글을 읽어야 하는지”를 3~5문장 안에 설득해야 합니다. ${audience}가 실제로 검색창에 입력했을 법한 표현을 자연스럽게 넣고, 글에서 얻을 수 있는 결과를 명확히 안내합니다.\n\n`;
+      md += `### 3-2. 중간부: 핵심 정보와 해석 분리\n\n`;
+      md += `정보성 문단에서는 확인 가능한 사실을 우선 배치하고, 감상이나 의견은 별도 문단으로 분리하는 것이 좋습니다. 이렇게 하면 글이 더 전문적으로 보이고, 독자도 사실과 해석을 혼동하지 않습니다.\n\n`;
+      md += `### 3-3. 후반부: 판단 기준과 추천 대상 제시\n\n`;
+      md += `마지막에는 “이런 분께 추천”, “이런 경우에는 주의”, “한 줄 결론”을 넣어 독자의 의사결정을 도와야 합니다. 이 부분은 댓글, 공유, 저장 행동으로 이어질 가능성이 높습니다.\n\n`;
+      md += `## 4. CrewAI 에이전트별 산출물\n\n`;
+      md += `| 에이전트 | 역할 | 이 글에 반영된 결과 |\n|---|---|---|\n`;
+      md += `| Research Agent | 자료 정리 | 주제·독자·참조 메모 기반 핵심 쟁점 추출 |\n`;
+      md += `| SEO Strategist | 검색 최적화 | 제목, 메타 설명, H2 구조, FAQ 설계 |\n`;
+      md += `| Blog Writer | 초안 작성 | 도입-본문-결론 흐름 구성 |\n`;
+      md += `| Fact Checker | 검수 | 출처 불명·과장 표현 주의 문구 반영 |\n`;
+      md += `| Editor in Chief | 편집 | 문단 길이, 독자 친화 표현, 결론 정리 |\n`;
+      md += `| Publisher | 발행 패키징 | HTML 변환, 복사·다운로드 가능 구조 |\n\n`;
+      md += `## 5. 참조 자료 반영\n\n`;
+      if (references.length) {
+        md += `입력한 참조 자료에서 다음 포인트를 우선 반영했습니다.\n\n`;
+        references.forEach((line, idx) => { md += `${idx + 1}. ${line}\n`; });
+        md += `\n단, 링크나 외부 자료는 실제 발행 전에 원문 확인, 날짜 확인, 저작권 확인이 필요합니다.\n\n`;
+      } else {
+        md += `현재 입력된 참조 자료가 없습니다. 실제 발행용 글로 사용하려면 공식 자료, 최신 기사, 원문 링크, 본인의 경험 메모 중 최소 2개 이상을 추가해 사실성을 보강하는 것을 권장합니다.\n\n`;
+      }
+      md += `## 6. 추천 글 구조\n\n`;
+      md += `1. 문제 제기: 독자가 왜 이 주제를 검색했는지 짚기\n`;
+      md += `2. 핵심 정보: 사실·배경·용어를 짧게 정리\n`;
+      md += `3. 분석: 장점, 아쉬운 점, 의미를 균형 있게 제시\n`;
+      md += `4. 독자별 추천: 누구에게 적합한지 구체화\n`;
+      md += `5. 결론: 한 줄 요약과 다음 행동 안내\n\n`;
+      md += `## 7. 발행 전 체크포인트\n\n`;
+      md += `- 제목에 핵심 키워드 **${keyword}**가 자연스럽게 들어갔는가?\n`;
+      md += `- 첫 문단에서 독자의 궁금증을 바로 건드렸는가?\n`;
+      md += `- 사실과 의견이 구분되어 있는가?\n`;
+      md += `- 과장 표현, 단정 표현, 출처 없는 수치가 없는가?\n`;
+      md += `- 모바일 화면에서 문단이 너무 길지 않은가?\n\n`;
+      if (payload.includeFaq) {
+        md += `## 8. FAQ\n\n`;
+        md += `### Q1. ${topic} 글은 어떤 독자에게 가장 적합한가요?\n\n`;
+        md += `${audience}에게 적합합니다. 특히 빠르게 핵심을 파악하고, 볼지 말지 또는 어떻게 활용할지 판단하려는 독자에게 유용합니다.\n\n`;
+        md += `### Q2. 이 글을 바로 발행해도 되나요?\n\n`;
+        md += `초안으로는 사용할 수 있지만, 실제 발행 전에는 최신 정보 확인, 출처 보강, 본인의 경험이나 관점 추가가 필요합니다.\n\n`;
+        md += `### Q3. SEO를 더 강화하려면 무엇을 추가해야 하나요?\n\n`;
+        md += `관련 키워드 3~5개, 내부 링크, 이미지 대체 텍스트, 짧은 요약 박스, 독자 질문형 소제목을 추가하면 좋습니다.\n\n`;
+      }
+      md += `## 결론\n\n`;
+      md += `${topic} 콘텐츠는 ${keyword} 검색 의도를 정확히 잡고, 정보와 해석을 분리하며, 마지막에 독자별 판단 기준을 제시할 때 완성도가 높아집니다. 이 초안은 바로 붙여넣기 가능한 구조로 설계되어 있으므로, 실제 자료와 개인적인 관찰을 추가하면 훨씬 설득력 있는 블로그 글로 발전시킬 수 있습니다.\n\n`;
+      if (payload.includeChecklist) {
+        md += `---\n\n`;
+        md += `## 품질 검수표\n\n`;
+        md += `- [x] 제목에 핵심 키워드 포함\n`;
+        md += `- [x] 독자 대상 명시\n`;
+        md += `- [x] H2/H3 구조화\n`;
+        md += `- [x] FAQ 포함 여부 확인\n`;
+        md += `- [ ] 실제 최신 출처 확인\n`;
+        md += `- [ ] 이미지·썸네일·대체 텍스트 추가\n`;
+      }
+
+      return { markdown: md, audit: buildAudit(payload, md) };
+    }
+
+    function buildAudit(payload, markdown) {
+      const score = [
+        { label: '주제 입력', ok: !!payload.topic, detail: '블로그 주제가 명확합니다.' },
+        { label: 'SEO 키워드', ok: !!payload.keyword, detail: payload.keyword ? '핵심 키워드가 반영되었습니다.' : '키워드를 추가하면 검색 최적화가 좋아집니다.' },
+        { label: '독자 대상', ok: !!payload.audience, detail: '독자 대상을 기준으로 문체를 조정했습니다.' },
+        { label: '참조 자료', ok: !!payload.referenceData, detail: payload.referenceData ? '참조 메모가 본문에 반영되었습니다.' : '실제 발행 전 출처 보강이 필요합니다.' },
+        { label: 'FAQ', ok: payload.includeFaq, detail: payload.includeFaq ? '검색 유입용 FAQ가 포함되었습니다.' : 'FAQ가 빠져 있습니다.' },
+        { label: '문서 길이', ok: markdown.length > 1800, detail: `본문 길이 ${markdown.length.toLocaleString()}자` }
+      ];
+      return score;
+    }
+
+    function renderAudit(audit) {
+      const okCount = audit.filter(item => item.ok).length;
+      const score = Math.round((okCount / Math.max(audit.length, 1)) * 100);
+      $('qualityScore').textContent = `${score}점`;
+      $('qualityScore').className = `rounded-full px-3 py-1 text-xs font-black ${score >= 80 ? 'bg-emerald-50 text-emerald-700' : score >= 60 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'}`;
+      $('auditList').innerHTML = audit.map(item => `
+        <div class="rounded-2xl border ${item.ok ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'} p-4">
+          <div class="flex items-center gap-2 text-sm font-black ${item.ok ? 'text-emerald-800' : 'text-amber-800'}">
+            <i class="fa-solid ${item.ok ? 'fa-check-circle' : 'fa-circle-exclamation'}"></i>${escapeHtml(item.label)}
+          </div>
+          <p class="mt-1 text-xs leading-5 ${item.ok ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(item.detail)}</p>
+        </div>
+      `).join('');
+      $('auditCard').classList.remove('hidden');
+    }
+
+    function setAgentState(id, state) {
+      const row = $(`agent-${id}`);
+      if (!row) return;
+      const icon = row.querySelector('.agent-icon');
+      const status = row.querySelector('.agent-status');
+      row.classList.remove('border-slate-200', 'bg-slate-50', 'border-brand-200', 'bg-brand-50', 'border-emerald-200', 'bg-emerald-50');
+      icon.className = 'agent-icon grid h-10 w-10 place-items-center rounded-2xl border-2 transition';
+      status.className = 'agent-status shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black';
+      if (state === 'active') {
+        row.classList.add('border-brand-200', 'bg-brand-50');
+        icon.classList.add('border-brand-500', 'bg-white', 'text-brand-600');
+        status.classList.add('bg-brand-100', 'text-brand-700');
+        status.textContent = '작업 중';
+      } else if (state === 'done') {
+        row.classList.add('border-emerald-200', 'bg-emerald-50');
+        icon.classList.add('border-emerald-500', 'bg-white', 'text-emerald-600');
+        icon.innerHTML = '<i class="fa-solid fa-check"></i>';
+        status.classList.add('bg-emerald-100', 'text-emerald-700');
+        status.textContent = '완료';
+      } else {
+        const agent = agents.find(a => a.id === id);
+        row.classList.add('border-slate-200', 'bg-slate-50');
+        icon.classList.add('border-slate-300', 'bg-white', 'text-slate-400');
+        icon.innerHTML = `<i class="fa-solid ${agent.icon}"></i>`;
+        status.classList.add('bg-slate-200', 'text-slate-500');
+        status.textContent = '대기';
+      }
+    }
+
+    function setRunning(running, mode = '') {
+      const btn = $('generateBtn');
+      btn.disabled = running;
+      btn.innerHTML = running
+        ? '<span class="spinner"></span> 파이프라인 실행 중'
+        : '<i class="fa-solid fa-wand-magic-sparkles"></i> 에이전트 파이프라인 실행';
+      $('modeBadge').textContent = running ? mode : (lastMarkdown ? '완료' : '대기');
+      $('modeBadge').className = `rounded-full px-3 py-1 text-xs font-black ${running ? 'bg-brand-50 text-brand-700' : lastMarkdown ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`;
+    }
+
+    function setProgress(value) {
+      const safe = Math.max(0, Math.min(100, value));
+      $('progressText').textContent = `${safe}%`;
+      $('progressBar').style.width = `${safe}%`;
+    }
+
+    function clearResult() {
+      lastMarkdown = '';
+      lastHtml = '';
+      lastAudit = [];
+      $('previewPanel').innerHTML = '';
+      $('markdownPanel').value = '';
+      $('htmlPanel').value = '';
+      $('emptyState').classList.remove('hidden');
+      $('auditCard').classList.add('hidden');
+      $('resultMeta').textContent = '생성 중입니다. 각 에이전트 산출물을 조합하고 있습니다.';
+      toggleResultButtons(false);
+      agents.forEach(a => setAgentState(a.id, 'waiting'));
+      setProgress(0);
+    }
+
+    function resetAll() {
+      clearResult();
+      $('modeBadge').textContent = '대기';
+      $('modeBadge').className = 'rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-500';
+      $('resultMeta').textContent = '주제를 입력하고 실행하면 미리보기, 마크다운, HTML을 한 번에 확인할 수 있습니다.';
+      showTab('preview');
+    }
+
+    function showTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('tab-active', btn.dataset.tab === tab);
+        btn.classList.toggle('tab-inactive', btn.dataset.tab !== tab);
+      });
+      const hasResult = !!lastMarkdown;
+      $('previewPanel').classList.toggle('hidden', !hasResult || tab !== 'preview');
+      $('markdownPanel').classList.toggle('hidden', !hasResult || tab !== 'markdown');
+      $('htmlPanel').classList.toggle('hidden', !hasResult || tab !== 'html');
+      $('emptyState').classList.toggle('hidden', hasResult);
+    }
+
+    function toggleResultButtons(enabled) {
+      ['copyMarkdownBtn', 'copyHtmlBtn', 'downloadMarkdownBtn', 'downloadHtmlBtn'].forEach(id => $(id).disabled = !enabled);
+    }
+
+    async function copyText(text, message) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const tmp = document.createElement('textarea');
+        tmp.value = text;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      toast(message);
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function buildStandaloneHtml(bodyHtml, title) {
+      return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)}</title>
+  <style>
+    body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f8fafc;color:#334155;margin:0;padding:32px;}
+    article{max-width:860px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:24px;padding:40px;box-shadow:0 20px 50px rgba(15,23,42,.08)}
+    h1{font-size:2rem;color:#0f172a;line-height:1.2} h2{margin-top:2rem;border-bottom:1px solid #e2e8f0;padding-bottom:.5rem;color:#1e293b} p,li{line-height:1.8} table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;padding:.75rem;text-align:left} blockquote{border-left:4px solid #2563eb;background:#eff6ff;padding:1rem;border-radius:.8rem}
+  </style>
+</head>
+<body><article>${bodyHtml}</article></body>
+</html>`;
+    }
+
+    function normalizeReference(text) {
+      if (!text) return [];
+      return text.split(/\n+/)
+        .map(line => cleanText(line.replace(/^[-*\d.\s]+/, '').trim()))
+        .filter(Boolean)
+        .slice(0, 6);
+    }
+
+    function cleanText(value) {
+      return String(value || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function makeSlug(value) {
+      const base = cleanText(value).toLowerCase()
+        .replace(/[^a-z0-9가-힣]+/gi, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60);
+      return base || 'crewai-blog-post';
+    }
+
+    function estimateReadingTime(text) {
+      const chars = cleanText(text).length;
+      return Math.max(1, Math.ceil(chars / 900));
+    }
+
+    function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+    function toast(message) {
+      const node = document.createElement('div');
+      node.className = 'fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm font-black text-white shadow-soft';
+      node.textContent = message;
+      document.body.appendChild(node);
+      setTimeout(() => node.remove(), 1800);
+    }
+
+    init();
+  </script>
+</body>
+</html>
